@@ -1,0 +1,8 @@
+numpy
+scipy
+torch
+torchinfo
+tqdm
+matplotlib
+Pillow
+pymupdf

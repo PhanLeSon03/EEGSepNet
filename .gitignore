@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# Training outputs
+runs/
+
+# Datasets (download them, see README)
+data/
+cross_data/
+
+# Reference papers and the manuscript are not part of the code release
+/*.pdf
+paper_specwave/
+
+# Editor settings
+.vscode/
