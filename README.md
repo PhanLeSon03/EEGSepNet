@@ -119,7 +119,8 @@ and RRMSE where the source is present, and leakage where it is absent.
 
 ## Baselines
 
-- **EEGIFNet** and **EEGDfus**: ports of the official code with unchanged layers (EEGDfus trained for 200 epochs, `--epochs 200`, instead of the official 4000).
+- **EEGIFNet** and **EEGDfus**: ports of the official code with unchanged layers. EEGDfus uses its official 4000 epochs
+  (the default); on one RTX 5060 Ti the five benchmarks take about 8 days in total.
 - **Band2CleanFormer** and **LRR-UNet**: re-implemented from their papers (no public code).
 - **FCNN, Simple-CNN, RNN-LSTM, 1D-ResCNN**: ports of the EEGDenoiseNet code; **EEGDNet** and **DeepSeparator**:
   ports of their official code.

@@ -49,10 +49,6 @@ train_baseline() {
         dataset=MIXED
         extra_options="--corruption-prob 0.5"
     fi
-    if [ "$model_name" = "eegdfus" ]; then
-        # 200 epochs instead of the official 4000, as in the paper
-        extra_options="$extra_options --epochs 200"
-    fi
     if [ -f "${save_dir}/test_metrics.json" ]; then
         echo "skip ${model_name} ${benchmark} (done)"
         return
