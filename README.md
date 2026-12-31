@@ -26,6 +26,7 @@ metrics.py, utils.py              evaluation metrics
 benchmark_models/                 baselines
 train_specwave_EEGDenoiseNet.py   train and test EEGSepNet on C-EOG-1, C-EMG-1, C-MIXED-1, C-MIXED-1-O
 train_specwave_EOG2.py            train and test EEGSepNet on C-EOG-2
+train_specwave_EOG2_subject.py    the same with a subject-independent split
 train_sota_baselines.py           train and test a baseline on any benchmark
 run_all.sh                        every method on all five benchmarks
 report_scripts/                   figures and tables of the paper (optional)
@@ -80,6 +81,9 @@ python train_specwave_EEGDenoiseNet.py --noise-type MIXED --corruption-prob 0.5 
 
 # C-EOG-2
 python train_specwave_EOG2.py --save-dir runs/dynmix/specwave/EOG2
+
+# C-EOG-2, subject-independent: train, validation and test recordings come from different subjects
+python train_specwave_EOG2_subject.py --save-dir runs/subject_split/specwave/EOG2
 ```
 
 The defaults are the settings of the paper: 60 epochs (100 on C-EOG-2), L1 loss, λ_a = 0.2 and dynamic mixing
@@ -95,7 +99,8 @@ python train_sota_baselines.py --model eegifnet --dataset EOG2 --save-dir runs/d
 
 `--model`: `eegifnet`, `eegdfus`, `band2cleanformer`, `fcnn`, `simplecnn`, `complexcnn` (1D-ResCNN), `rnnlstm`,
 `det` (EEGDNet), `deepseparator`, `lrr_unet`. `--dataset`: `EOG2`, `EOG`, `EMG`, `MIXED`; add
-`--corruption-prob 0.5` with `MIXED` for C-MIXED-1-O.
+`--corruption-prob 0.5` with `MIXED` for C-MIXED-1-O. Add `--split-by-subject` with `EOG2` for the
+subject-independent split of `train_specwave_EOG2_subject.py`.
 
 Each run writes `best.pt` (best checkpoint), `test_metrics.json`, `history.json` and `config.json` to its `--save-dir`.
 

@@ -43,10 +43,10 @@ from benchmark_models.classic_baselines import CLASSIC_MODEL_BUILDERS
 from benchmark_models.sota.eegdfus import EEGDfus
 from benchmark_models.sota.eegifnet import EEGIFNet
 from recording_artifacts import CONDITION_NAMES, corrupt_batch, make_corrupted_set
-from eeg_denoise.eog2_data import make_dataset, split_subjects
+from eeg_denoise.eog2_data import make_dataset
 from eeg_denoise.training import model_selection_score, select_device, set_seed
 from load_dataset import CROSS_EEG_NUM_SUBJECTS, create_benchmark_datasets
-from train_specwave_EOG2 import evaluate_all, stack_eog2_dataset
+from train_specwave_EOG2 import evaluate_all, make_recording_split, stack_eog2_dataset
 from train_specwave_EEGDenoiseNet import dynamic_remix, evaluate, is_eegdenoisenet_benchmark, stack_dataset
 
 CLASSIC_MODELS = ["fcnn", "simplecnn", "complexcnn", "rnnlstm", "det", "lrr_unet", "deepseparator"]
@@ -80,12 +80,9 @@ class SourceDictWrapper(torch.nn.Module):
 
 def load_splits(args, device):
     if args.dataset == "EOG2":
-        train_ids, val_ids, test_ids = split_subjects(
-            num_subjects=args.num_subjects,
-            train_ratio=args.train_ratio,
-            val_ratio=args.val_ratio,
-            seed=args.split_seed,
-        )
+        # split by recording (paper), or by subject with --split-by-subject (same split as train_specwave_EOG2.py)
+        train_ids, val_ids, test_ids = make_recording_split(args)
+        print(f"C-EOG-2 split by {'subject' if args.split_by_subject else 'recording'}; test recordings: {test_ids}")
         splits = [stack_eog2_dataset(make_dataset(args, subject_ids)) for subject_ids in [train_ids, val_ids, test_ids]]
     else:
         datasets = create_benchmark_datasets(
@@ -472,6 +469,9 @@ if __name__ == "__main__":
     parser.add_argument("--num-subjects", type=int, default=CROSS_EEG_NUM_SUBJECTS)
     parser.add_argument("--train-ratio", type=float, default=0.8)
     parser.add_argument("--val-ratio", type=float, default=0.1)
+    parser.add_argument("--split-by-subject", action="store_true", default=False,
+                        help="C-EOG-2 only: train, val and test recordings come from different subjects "
+                             "(the ratios then apply to the 27 subjects)")
     parser.add_argument("--controlled-snr-levels", type=float, nargs="+", default=[-7, -6, -5, -4, -3, -2, -1, 0, 1, 2])
 
     # training (None = the method's own recipe)

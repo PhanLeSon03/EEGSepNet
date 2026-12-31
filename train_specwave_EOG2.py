@@ -18,7 +18,7 @@ import time
 import torch
 from torchinfo import summary
 
-from eeg_denoise.eog2_data import make_dataset, split_subjects
+from eeg_denoise.eog2_data import make_dataset, split_recordings_by_subject, split_subjects
 from eeg_denoise.training import model_selection_score, select_device, set_seed
 from load_dataset import CROSS_EEG_NUM_SUBJECTS
 from model_specwave_unet import SpecWaveUNet, SpecWaveUNetConfig
@@ -74,20 +74,35 @@ def evaluate_all(model, test_data, device, args) -> dict:
     return results
 
 
-def main(args):
-    set_seed(args.seed)
-    device = select_device(args.cpu)
-    os.makedirs(args.save_dir, exist_ok=True)
-
-    train_ids, val_ids, test_ids = split_subjects(
+def make_recording_split(args) -> tuple[list[int], list[int], list[int]]:
+    """Train/val/test recording ids: by recording (paper), or by subject with --split-by-subject."""
+    # configs of older runs have no split_by_subject: they used the split by recording
+    if getattr(args, "split_by_subject", False):
+        # two recordings per subject: train, validation and test subjects are all different
+        return split_recordings_by_subject(
+            num_subjects=args.num_subjects // 2,
+            train_ratio=args.train_ratio,
+            val_ratio=args.val_ratio,
+            seed=args.split_seed,
+        )
+    return split_subjects(
         num_subjects=args.num_subjects,
         train_ratio=args.train_ratio,
         val_ratio=args.val_ratio,
         seed=args.split_seed,
     )
+
+
+def main(args):
+    set_seed(args.seed)
+    device = select_device(args.cpu)
+    os.makedirs(args.save_dir, exist_ok=True)
+
+    train_ids, val_ids, test_ids = make_recording_split(args)
     train_data = {name: tensor.to(device) for name, tensor in stack_eog2_dataset(make_dataset(args, train_ids)).items()}
     val_data = {name: tensor.to(device) for name, tensor in stack_eog2_dataset(make_dataset(args, val_ids)).items()}
     test_data = {name: tensor.to(device) for name, tensor in stack_eog2_dataset(make_dataset(args, test_ids)).items()}
+    print(f"Split by {'subject' if args.split_by_subject else 'recording'}; test recordings: {test_ids}")
     print(f"Recordings train/val/test: {len(train_ids)} / {len(val_ids)} / {len(test_ids)}")
     print(f"Segments train/val/test: {train_data['noisy'].size(0)} / {val_data['noisy'].size(0)} / {test_data['noisy'].size(0)}")
     print(f"Train SNR (dB): mean {train_data['snr_db'].mean().item():.2f}, "
@@ -143,7 +158,8 @@ def main(args):
     results = {
         "num_parameters": num_parameters,
         "best_epoch": checkpoint["epoch"],
-        "splits": {"train_subjects": train_ids, "val_subjects": val_ids, "test_subjects": test_ids},
+        "splits": {"split_by_subject": args.split_by_subject,
+                   "train_subjects": train_ids, "val_subjects": val_ids, "test_subjects": test_ids},
     }
     results.update(evaluate_all(model, test_data, device, args))
 
@@ -161,7 +177,7 @@ def main(args):
     print(f"Saved to: {args.save_dir}")
 
 
-if __name__ == "__main__":
+def build_argument_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser("Train EEGSepNet on the semi-simulated EEG/EOG dataset (C-EOG-2)")
 
     # data
@@ -176,6 +192,9 @@ if __name__ == "__main__":
                         help="number of recordings (the split is by recording)")
     parser.add_argument("--train-ratio", type=float, default=0.8)
     parser.add_argument("--val-ratio", type=float, default=0.1)
+    parser.add_argument("--split-by-subject", action="store_true", default=False,
+                        help="subject-independent split: train, val and test recordings come from different subjects "
+                             "(the ratios then apply to the 27 subjects)")
     parser.add_argument("--controlled-snr-levels", type=float, nargs="+",
                         default=[-7, -6, -5, -4, -3, -2, -1, 0, 1, 2])
 
@@ -218,4 +237,8 @@ if __name__ == "__main__":
 
     # output
     parser.add_argument("--save-dir", type=str, default="runs/dynmix/specwave/EOG2")
-    main(parser.parse_args())
+    return parser
+
+
+if __name__ == "__main__":
+    main(build_argument_parser().parse_args())
